@@ -1,0 +1,262 @@
+[
+  {
+    "id": 102,
+    "title": "Backend Developer",
+    "company": "PATCH Test Company",
+    "location": "Pune",
+    "employmentType": "Full-time",
+    "experience": {
+      "min": 2,
+      "max": 3
+    },
+    "salary": {
+      "min": 450000,
+      "max": 650000,
+      "currency": "INR"
+    },
+    "skills": [
+      "Node.js",
+      "Express.js",
+      "MongoDB"
+    ]
+  },
+  {
+    "id": 103,
+    "title": "MERN Stack Developer",
+    "company": "Wipro",
+    "location": "Bangalore",
+    "employmentType": "Full-time",
+    "experience": {
+      "min": 0,
+      "max": 2
+    },
+    "salary": {
+      "min": 350000,
+      "max": 600000,
+      "currency": "INR"
+    },
+    "skills": [
+      "MongoDB",
+      "Express.js",
+      "React",
+      "Node.js"
+    ]
+  },
+  {
+    "id": 104,
+    "title": "Java Developer",
+    "company": "Accenture",
+    "location": "Hyderabad",
+    "employmentType": "Full-time",
+    "experience": {
+      "min": 2,
+      "max": 4
+    },
+    "salary": {
+      "min": 500000,
+      "max": 800000,
+      "currency": "INR"
+    },
+    "skills": [
+      "Java",
+      "Spring Boot",
+      "MySQL"
+    ]
+  },
+  {
+    "id": 105,
+    "title": "UI/UX Designer",
+    "company": "Adobe",
+    "location": "Mumbai",
+    "employmentType": "Full-time",
+    "experience": {
+      "min": 1,
+      "max": 3
+    },
+    "salary": {
+      "min": 400000,
+      "max": 700000,
+      "currency": "INR"
+    },
+    "skills": [
+      "Figma",
+      "Wireframing",
+      "Prototyping"
+    ]
+  },
+  {
+    "id": 106,
+    "title": "Python Developer",
+    "company": "IBM",
+    "location": "Bangalore",
+    "employmentType": "Full-time",
+    "experience": {
+      "min": 1,
+      "max": 3
+    },
+    "salary": {
+      "min": 450000,
+      "max": 750000,
+      "currency": "INR"
+    },
+    "skills": [
+      "Python",
+      "Django",
+      "PostgreSQL"
+    ]
+  },
+  {
+    "id": 107,
+    "title": "React Developer Intern",
+    "company": "Tech Mahindra",
+    "location": "Bhopal",
+    "employmentType": "Internship",
+    "experience": {
+      "min": 0,
+      "max": 1
+    },
+    "salary": {
+      "min": 10000,
+      "max": 20000,
+      "currency": "INR"
+    },
+    "skills": [
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "React"
+    ]
+  },
+  {
+    "id": 108,
+    "title": "DevOps Engineer",
+    "company": "Capgemini",
+    "location": "Pune",
+    "employmentType": "Full-time",
+    "experience": {
+      "min": 2,
+      "max": 5
+    },
+    "salary": {
+      "min": 600000,
+      "max": 1000000,
+      "currency": "INR"
+    },
+    "skills": [
+      "Docker",
+      "AWS",
+      "Linux",
+      "Jenkins"
+    ]
+  },
+  {
+    "id": 109,
+    "title": "Data Analyst",
+    "company": "Deloitte",
+    "location": "Gurgaon",
+    "employmentType": "Full-time",
+    "experience": {
+      "min": 0,
+      "max": 2
+    },
+    "salary": {
+      "min": 350000,
+      "max": 600000,
+      "currency": "INR"
+    },
+    "skills": [
+      "SQL",
+      "Excel",
+      "Python",
+      "Power BI"
+    ]
+  },
+  {
+    "id": 110,
+    "title": "Software Engineer",
+    "company": "Google",
+    "location": "Hyderabad",
+    "employmentType": "Full-time",
+    "experience": {
+      "min": 2,
+      "max": 5
+    },
+    "salary": {
+      "min": 800000,
+      "max": 1500000,
+      "currency": "INR"
+    },
+    "skills": [
+      "JavaScript",
+      "Python",
+      "Data Structures",
+      "Algorithms"
+    ]
+  },
+  {
+    "title": "React Developer",
+    "company": "Netlink",
+    "location": "Pune",
+    "employmentType": "Full-time",
+    "experience": {
+      "min": 1,
+      "max": 3
+    },
+    "salary": {
+      "min": 40000,
+      "max": 65000,
+      "currency": "INR"
+    },
+    "skills": [
+      "React",
+      "JavaScript",
+      "MongoDb"
+    ],
+    "description": "React Developer required",
+    "id": 114
+  },
+  {
+    "title": "jWT",
+    "company": "WebNest",
+    "location": "bhopal",
+    "employmentType": "Full-time",
+    "experience": {
+      "min": 6,
+      "max": 9
+    },
+    "salary": {
+      "min": 6000000,
+      "max": 7900000,
+      "currency": "INR"
+    },
+    "skills": [
+      "Node.js",
+      "Express",
+      "REST API"
+    ],
+    "description": "must have experience.",
+    "id": 115
+  },
+  {
+    "title": "Frontend Developer",
+    "company": "Test Company",
+    "location": "Bhopal",
+    "employmentType": "Full-time",
+    "experience": {
+      "min": 0,
+      "max": 2
+    },
+    "salary": {
+      "min": 300000,
+      "max": 500000,
+      "currency": "INR"
+    },
+    "skills": [
+      "React",
+      "JavaScript",
+      "CSS"
+    ],
+    "description": "Frontend developer required",
+    "id": 116
+  }
+]

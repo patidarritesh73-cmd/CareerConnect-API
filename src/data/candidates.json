@@ -1,0 +1,220 @@
+[
+  {
+    "id": 4,
+    "name": "Ankit Patel",
+    "email": "ankit@gmail.com",
+    "phone": "9876543213",
+    "position": "Java Developer",
+    "experience": 14,
+    "location": "Pune",
+    "status": "Hired",
+    "skills": [
+      "Java",
+      "Spring Boot",
+      "MySQL"
+    ],
+    "appliedDate": "2026-10-13"
+  },
+  {
+    "id": 6,
+    "name": "Vikas Yadav",
+    "email": "vikas@gmail.com",
+    "phone": "9876543215",
+    "position": "Frontend Developer",
+    "experience": 2,
+    "location": "Bangalore",
+    "status": "Shortlisted",
+    "skills": [
+      "HTML",
+      "CSS",
+      "React",
+      "JavaScript"
+    ],
+    "appliedDate": "2026-10-15"
+  },
+  {
+    "id": 7,
+    "name": "Neha Joshi",
+    "email": "neha@gmail.com",
+    "phone": "9876543216",
+    "position": "Python Developer",
+    "experience": 3,
+    "location": "Hyderabad",
+    "status": "Interview",
+    "skills": [
+      "Python",
+      "Django",
+      "PostgreSQL"
+    ],
+    "appliedDate": "2026-10-16"
+  },
+  {
+    "id": 8,
+    "name": "Rohit Mishra",
+    "email": "rohit@gmail.com",
+    "phone": "9876543217",
+    "position": "MERN Developer",
+    "experience": 1,
+    "location": "Bhopal",
+    "status": "Applied",
+    "skills": [
+      "React",
+      "Node.js",
+      "MongoDB"
+    ],
+    "appliedDate": "2026-10-17"
+  },
+  {
+    "id": 9,
+    "name": "Pooja Mehta",
+    "email": "pooja@gmail.com",
+    "phone": "9876543218",
+    "position": "Data Analyst",
+    "experience": 2,
+    "location": "Pune",
+    "status": "Hired",
+    "skills": [
+      "SQL",
+      "Excel",
+      "Power BI"
+    ],
+    "appliedDate": "2026-10-18"
+  },
+  {
+    "id": 10,
+    "name": "Karan Shah",
+    "email": "karan@gmail.com",
+    "phone": "9876543219",
+    "position": "Backend Developer",
+    "experience": 4,
+    "location": "Bangalore",
+    "status": "Interview",
+    "skills": [
+      "Node.js",
+      "Express.js",
+      "MongoDB"
+    ],
+    "appliedDate": "2026-10-19"
+  },
+  {
+    "id": 11,
+    "name": "Simran Kaur",
+    "email": "simran@gmail.com",
+    "phone": "9876543220",
+    "position": "React Developer",
+    "experience": 1,
+    "location": "Delhi",
+    "status": "Shortlisted",
+    "skills": [
+      "React",
+      "JavaScript",
+      "CSS"
+    ],
+    "appliedDate": "2026-10-20"
+  },
+  {
+    "id": 12,
+    "name": "Deepak Kumar",
+    "email": "deepak@gmail.com",
+    "phone": "9876543221",
+    "position": "DevOps Engineer",
+    "experience": 5,
+    "location": "Hyderabad",
+    "status": "Rejected",
+    "skills": [
+      "Docker",
+      "AWS",
+      "Linux"
+    ],
+    "appliedDate": "2026-10-21"
+  },
+  {
+    "id": 13,
+    "name": "Anjali Rao",
+    "email": "anjali@gmail.com",
+    "phone": "9876543222",
+    "position": "Java Developer",
+    "experience": 3,
+    "location": "Mumbai",
+    "status": "Applied",
+    "skills": [
+      "Java",
+      "Spring Boot",
+      "MySQL"
+    ],
+    "appliedDate": "2026-10-22"
+  },
+  {
+    "id": 14,
+    "name": "Mohit Jain",
+    "email": "mohit@gmail.com",
+    "phone": "9876543223",
+    "position": "Full Stack Developer",
+    "experience": 4,
+    "location": "Bhopal",
+    "status": "Hired",
+    "skills": [
+      "React",
+      "Node.js",
+      "MongoDB"
+    ],
+    "appliedDate": "2026-10-23"
+  },
+  {
+    "name": "Test Candidate",
+    "email": "testcandidate@gmail.com",
+    "phone": "9876543210",
+    "position": "Frontend Developer",
+    "experience": 1,
+    "location": "Bhopal",
+    "status": "Applied",
+    "skills": [
+      "HTML",
+      "CSS",
+      "JavaScript",
+      "React"
+    ],
+    "id": 15,
+    "appliedDate": "2026-11-04"
+  },
+  {
+    "name": "Amit Verma",
+    "email": "amitverma@gmail.com",
+    "phone": "9876543211",
+    "position": "React Developer",
+    "experience": 1,
+    "location": "Bhopal",
+    "id": 16,
+    "status": "Applied",
+    "skills": [],
+    "appliedDate": "2026-11-12"
+  },
+  {
+    "name": "Ritesh Patidar",
+    "email": "patidarritesh73@gmail.com",
+    "phone": "7489772710",
+    "position": "React Developer",
+    "experience": 10,
+    "location": "bhopal",
+    "id": 17,
+    "status": "Applied",
+    "skills": [],
+    "appliedDate": "2026-11-22"
+  },
+  {
+    "name": "Validation Test Candidate",
+    "email": "validationtest@gmail.com",
+    "phone": "9876543225",
+    "position": "React Developer",
+    "experience": 2,
+    "location": "Bhopal",
+    "status": "Shortlisted",
+    "skills": [
+      "React",
+      "JavaScript",
+      "CSS"
+    ],
+    "appliedDate": "2026-11-22",
+    "id": 18
+  }
+]
