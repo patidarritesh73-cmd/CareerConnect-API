@@ -46,6 +46,7 @@ export async function authenticate(req, res, next) {
 
     next();
   } catch (error) {
+    console.error("JWT verification error:", error.message);
     if (
       error.name === "JsonWebTokenError" ||
       error.name === "TokenExpiredError" ||
