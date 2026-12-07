@@ -16,7 +16,7 @@ export async function authenticate(req, res, next) {
 
   const token = authHeader.split(" ")[1];
 
-  console.log("JWT received by backend:", {
+  console.error("JWT received by backend:", {
   scheme: authHeader.split(" ")[0],
   tokenLength: token?.length,
   tokenParts: token?.split(".").length,
