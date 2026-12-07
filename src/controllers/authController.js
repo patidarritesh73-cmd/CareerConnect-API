@@ -67,14 +67,15 @@ export async function loginUser(req, res, next) {
     if (!process.env.JWT_SECRET) {
       throw new Error("JWT_SECRET is not configured");
     }
-
-    const token = jwt.sign(
+   
     console.error("JWT login diagnostic:", {
   secretConfigured: Boolean(process.env.JWT_SECRET),
   secretLength: process.env.JWT_SECRET?.length,
   expiresIn: process.env.JWT_EXPIRES_IN || "1h",
 });
-      {
+
+    const token = jwt.sign(
+          {
         id: user._id.toString(),
         role: user.role,
       },
