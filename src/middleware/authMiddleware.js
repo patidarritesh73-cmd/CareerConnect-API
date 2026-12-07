@@ -16,12 +16,9 @@ export async function authenticate(req, res, next) {
 
   const token = authHeader.split(" ")[1];
 
-  console.error("JWT received by backend:", {
-  scheme: authHeader.split(" ")[0],
-  tokenLength: token?.length,
-  tokenParts: token?.split(".").length,
-  hasWhitespace: /\s/.test(token || ""),
-});
+  console.error(
+  `JWT received by backend: scheme=${authHeader.split(" ")[0]}, length=${token?.length}, parts=${token?.split(".").length}, whitespace=${/\s/.test(token || "")}`
+);
 
   try {
     if (!process.env.JWT_SECRET) {
