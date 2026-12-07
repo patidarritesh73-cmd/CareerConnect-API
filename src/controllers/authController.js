@@ -69,6 +69,11 @@ export async function loginUser(req, res, next) {
     }
 
     const token = jwt.sign(
+    console.error("JWT login diagnostic:", {
+  secretConfigured: Boolean(process.env.JWT_SECRET),
+  secretLength: process.env.JWT_SECRET?.length,
+  expiresIn: process.env.JWT_EXPIRES_IN || "1h",
+});
       {
         id: user._id.toString(),
         role: user.role,
