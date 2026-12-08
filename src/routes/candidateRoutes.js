@@ -15,8 +15,8 @@ import {
 
 const router = express.Router();
 
-// Public: job application form creates a candidate record
-router.post("/", createNewCandidate);
+// Recruiter/Admin: create a candidate record
+router.post("/", authenticate, authorize("recruiter", "admin"), createNewCandidate);
 
 // Recruiter/Admin: view candidate records
 router.get("/", authenticate, authorize("recruiter", "admin"), getCandidates);

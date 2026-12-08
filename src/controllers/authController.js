@@ -1,6 +1,6 @@
 
 import User from "../models/User.js";
-import jwt from "jsonwebtoken";
+import { createAuthToken } from "../utils/jwt.js";
 
 // Register a new candidate account
 export async function registerUser(req, res, next) {
@@ -8,10 +8,27 @@ export async function registerUser(req, res, next) {
     const { name, email, password } = req.body || {};
 
     // Check required fields
-    if (!name || !email || !password) {
+    if (
+      typeof name !== "string" ||
+      typeof email !== "string" ||
+      typeof password !== "string" ||
+      !name.trim() ||
+      !email.trim() ||
+      !password
+    ) {
       return res.status(400).json({
         success: false,
         message: "Name, email and password are required",
+      });
+    }
+
+    if (
+      name.trim().length < 2 ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a valid name and email address",
       });
     }
 
@@ -46,7 +63,12 @@ export async function loginUser(req, res, next) {
   try {
     const { email, password } = req.body || {};
 
-    if (!email || !password) {
+    if (
+      typeof email !== "string" ||
+      !email.trim() ||
+      typeof password !== "string" ||
+      !password
+    ) {
       return res.status(400).json({
         success: false,
         message: "Email and password are required",
@@ -67,23 +89,7 @@ export async function loginUser(req, res, next) {
     if (!process.env.JWT_SECRET) {
       throw new Error("JWT_SECRET is not configured");
     }
-   
-    console.error("JWT login diagnostic:", {
-  secretConfigured: Boolean(process.env.JWT_SECRET),
-  secretLength: process.env.JWT_SECRET?.length,
-  expiresIn: process.env.JWT_EXPIRES_IN || "1h",
-});
-
-    const token = jwt.sign(
-          {
-        id: user._id.toString(),
-        role: user.role,
-      },
-      process.env.JWT_SECRET,
-      {
-        expiresIn: process.env.JWT_EXPIRES_IN || "1h",
-      }
-    );
+    const token = createAuthToken(user);
 
     return res.status(200).json({
       success: true,

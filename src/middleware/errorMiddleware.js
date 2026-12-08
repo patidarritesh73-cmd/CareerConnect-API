@@ -1,6 +1,5 @@
 
 export function errorMiddleware(err, req, res, next) {
-  console.error("API ERROR:", err);
   let statusCode = err.statusCode || err.status || 500;
   let message = err.message || "Something went wrong";
 
@@ -23,6 +22,13 @@ export function errorMiddleware(err, req, res, next) {
     statusCode = 400;
     message = "Invalid ID format";
   }
+
+  console.error("API ERROR:", {
+    method: req.method,
+    path: req.path,
+    name: err.name || "Error",
+    statusCode,
+  });
 
   return res.status(statusCode).json({
     success: false,

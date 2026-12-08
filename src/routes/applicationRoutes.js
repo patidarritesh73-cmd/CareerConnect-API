@@ -15,7 +15,7 @@ import {
 } from "../middleware/authMiddleware.js";
 const router = express.Router();
 
-// Public: Create application through the Apply form
+// Public submissions are rejected until candidate identity verification exists.
 router.post("/", createNewApplication);
 
 // Recruiter/Admin: View applications

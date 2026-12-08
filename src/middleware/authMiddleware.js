@@ -1,32 +1,34 @@
 
-import jwt from "jsonwebtoken";
 import User from "../models/User.js";
+import mongoose from "mongoose";
+import { verifyAuthToken } from "../utils/jwt.js";
 
 // Verify JWT and authenticate user
 export async function authenticate(req, res, next) {
   const authHeader = req.headers.authorization;
 
-  // Check Authorization header
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  const [scheme, token, ...extraParts] = authHeader?.trim().split(/\s+/) || [];
+
+  if (
+    scheme !== "Bearer" ||
+    !token ||
+    extraParts.length > 0
+  ) {
     return res.status(401).json({
       success: false,
       message: "Authentication required. Please provide a token.",
     });
   }
 
-  const token = authHeader.split(" ")[1];
-
-  console.error(
-  `JWT received by backend: scheme=${authHeader.split(" ")[0]}, length=${token?.length}, parts=${token?.split(".").length}, whitespace=${/\s/.test(token || "")}`
-);
-
   try {
-    if (!process.env.JWT_SECRET) {
-      throw new Error("JWT_SECRET is not configured");
-    }
+    const decoded = verifyAuthToken(token);
 
-    // Verify token
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    if (!mongoose.isValidObjectId(decoded.id)) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired token",
+      });
+    }
 
     // Fetch current user from database
     const user = await User.findById(decoded.id).select(
@@ -50,7 +52,6 @@ export async function authenticate(req, res, next) {
 
     next();
   } catch (error) {
-    console.error("JWT verification error:", error.message);
     if (
       error.name === "JsonWebTokenError" ||
       error.name === "TokenExpiredError" ||

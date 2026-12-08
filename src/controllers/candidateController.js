@@ -12,7 +12,7 @@ import {
 // GET: All candidates
 export async function getCandidates(req, res, next) {
   try {
-   const result = await getAllCandidates(req.query);
+    const result = await getAllCandidates(req.query, req.user);
 
     return res.status(200).json({
   success: true,
@@ -42,7 +42,7 @@ export async function getCandidate(req, res, next) {
       });
     }
 
-    const candidate = await getCandidateById(id);
+    const candidate = await getCandidateById(id, req.user);
 
     if (!candidate) {
       return res.status(404).json({
@@ -63,7 +63,18 @@ export async function getCandidate(req, res, next) {
 // POST: Create candidate
 export async function createNewCandidate(req, res, next) {
   try {
-    const newCandidate = await createCandidate(req.body);
+    if (
+      !req.body ||
+      typeof req.body !== "object" ||
+      Array.isArray(req.body)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Request body must be a valid object",
+      });
+    }
+
+    const newCandidate = await createCandidate(req.body, req.user);
 
     return res.status(201).json({
       success: true,
@@ -87,7 +98,19 @@ export async function updateExistingCandidate(req, res, next) {
       });
     }
 
-    const updatedCandidate = await updateCandidate(id, req.body);
+    if (
+      !req.body ||
+      typeof req.body !== "object" ||
+      Array.isArray(req.body) ||
+      Object.keys(req.body).length === 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Request body must contain at least one field",
+      });
+    }
+
+    const updatedCandidate = await updateCandidate(id, req.body, req.user);
 
     if (!updatedCandidate) {
       return res.status(404).json({
@@ -130,7 +153,7 @@ export async function patchCandidate(req, res, next) {
       });
     }
 
-    const updatedCandidate = await updateCandidate(id, req.body);
+    const updatedCandidate = await updateCandidate(id, req.body, req.user);
 
     if (!updatedCandidate) {
       return res.status(404).json({
@@ -161,7 +184,7 @@ export async function removeCandidate(req, res, next) {
       });
     }
 
-    const deletedCandidate = await deleteCandidate(id);
+    const deletedCandidate = await deleteCandidate(id, req.user);
 
     if (!deletedCandidate) {
       return res.status(404).json({

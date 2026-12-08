@@ -12,98 +12,18 @@ import {
 // GET: All jobs with Search, Filtering, Sorting & Pagination
 export async function getJobs(req, res, next) {
   try {
-    let jobs = await getAllJobs();
-
-    const {
-      search,
-      location,
-      employmentType,
-      status,
-      sortBy = "createdAt",
-      order = "desc",
-      page = 1,
-      limit = 10,
-    } = req.query;
-
-    // Search by job title or company name
-    if (search) {
-      const term = search.toLowerCase();
-
-      jobs = jobs.filter(
-        (job) =>
-          job.title.toLowerCase().includes(term) ||
-          job.companyId?.name?.toLowerCase().includes(term)
-      );
-    }
-
-    // Location filter
-    if (location) {
-      jobs = jobs.filter(
-        (job) =>
-          job.location.toLowerCase() === location.toLowerCase()
-      );
-    }
-
-    // Employment type filter
-    if (employmentType) {
-      jobs = jobs.filter(
-        (job) =>
-          job.employmentType.toLowerCase() ===
-          employmentType.toLowerCase()
-      );
-    }
-
-    // Status filter
-    if (status) {
-      jobs = jobs.filter(
-        (job) =>
-          job.status.toLowerCase() === status.toLowerCase()
-      );
-    }
-
-    // Sorting
-    const allowedSortFields = [
-      "createdAt",
-      "title",
-      "location",
-      "salaryMin",
-      "salaryMax",
-    ];
-
-    const sortField = allowedSortFields.includes(sortBy)
-      ? sortBy
-      : "createdAt";
-
-    const sortDirection = order === "asc" ? 1 : -1;
-
-    jobs.sort((a, b) => {
-      if (a[sortField] < b[sortField]) return -1 * sortDirection;
-      if (a[sortField] > b[sortField]) return 1 * sortDirection;
-      return 0;
-    });
-
-    // Pagination
-    const currentPage = Math.max(1, Number(page) || 1);
-    const perPage = Math.min(100, Math.max(1, Number(limit) || 10));
-
-    const total = jobs.length;
-    const totalPages = Math.ceil(total / perPage);
-
-    const paginatedJobs = jobs.slice(
-      (currentPage - 1) * perPage,
-      currentPage * perPage
-    );
+    const result = await getAllJobs(req.query);
 
     return res.status(200).json({
       success: true,
-      count: paginatedJobs.length,
-      total,
+      count: result.jobs.length,
+      total: result.total,
       pagination: {
-        page: currentPage,
-        limit: perPage,
-        totalPages,
+        page: result.page,
+        limit: result.limit,
+        totalPages: result.totalPages,
       },
-      data: paginatedJobs,
+      data: result.jobs,
     });
   } catch (error) {
     next(error);
@@ -143,6 +63,17 @@ export async function getJob(req, res, next) {
 // POST: Create job
 export async function createNewJob(req, res, next) {
   try {
+    if (
+      !req.body ||
+      typeof req.body !== "object" ||
+      Array.isArray(req.body)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Request body must be a valid object",
+      });
+    }
+
     const newJob = await createJob(req.body, req.user.id);
 
     return res.status(201).json({
@@ -167,12 +98,23 @@ export async function updateExistingJob(req, res, next) {
       });
     }
 
+    if (
+      !req.body ||
+      typeof req.body !== "object" ||
+      Array.isArray(req.body)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Request body must be a valid object",
+      });
+    }
+
     const updatedJob = await updateJob(
-  id,
-  req.body,
-  req.user.id,
-  req.user.role === "admin"
-);
+      id,
+      req.body,
+      req.user.id,
+      req.user.role === "admin"
+    );
 
     if (!updatedJob) {
       return res.status(404).json({
@@ -216,11 +158,11 @@ export async function patchJob(req, res, next) {
     }
 
     const updatedJob = await updateJob(
-  id,
-  req.body,
-  req.user.id,
-  req.user.role === "admin"
-);
+      id,
+      req.body,
+      req.user.id,
+      req.user.role === "admin"
+    );
 
     if (!updatedJob) {
       return res.status(404).json({
@@ -251,11 +193,11 @@ export async function removeJob(req, res, next) {
       });
     }
 
-   const deletedJob = await deleteJob(
-  id,
-  req.user.id,
-  req.user.role === "admin"
-);
+    const deletedJob = await deleteJob(
+      id,
+      req.user.id,
+      req.user.role === "admin"
+    );
 
     if (!deletedJob) {
       return res.status(404).json({

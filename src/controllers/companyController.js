@@ -1,10 +1,22 @@
 
 import mongoose from "mongoose";
 import Company from "../models/Company.js";
+import Job from "../models/Job.js";
 
 // POST: Create company
 export async function createCompany(req, res, next) {
   try {
+    if (
+      !req.body ||
+      typeof req.body !== "object" ||
+      Array.isArray(req.body)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Request body must be a valid object",
+      });
+    }
+
     const company = await Company.create(req.body);
 
     return res.status(201).json({
@@ -86,6 +98,18 @@ export async function updateCompany(req, res, next) {
       });
     }
 
+    if (
+      !req.body ||
+      typeof req.body !== "object" ||
+      Array.isArray(req.body) ||
+      Object.keys(req.body).length === 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Request body must contain at least one field",
+      });
+    }
+
     const allowedFields = [
       "name",
       "industry",
@@ -145,6 +169,13 @@ export async function deleteCompany(req, res, next) {
       return res.status(400).json({
         success: false,
         message: "Invalid company ID",
+      });
+    }
+
+    if (await Job.exists({ companyId: id })) {
+      return res.status(409).json({
+        success: false,
+        message: "Cannot delete a company that has existing jobs",
       });
     }
 

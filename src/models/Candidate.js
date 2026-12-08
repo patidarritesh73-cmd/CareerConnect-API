@@ -49,6 +49,13 @@ const candidateSchema = new mongoose.Schema(
       enum: ["Applied", "Shortlisted", "Interview", "Hired", "Rejected"],
       default: "Applied",
     },
+
+    createdBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      default: null,
+      select: false,
+    },
   },
   {
     timestamps: true,

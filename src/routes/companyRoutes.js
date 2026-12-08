@@ -8,11 +8,16 @@ import {
   updateCompany,
   deleteCompany,
 } from "../controllers/companyController.js";
+import {
+  authenticate,
+  authorize,
+} from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+const recruitersOnly = [authenticate, authorize("recruiter", "admin")];
 
 // POST: Create company
-router.post("/", createCompany);
+router.post("/", ...recruitersOnly, createCompany);
 
 // GET: All companies
 router.get("/", getCompanies);
@@ -21,9 +26,9 @@ router.get("/", getCompanies);
 router.get("/:id", getCompany);
 
 // PATCH: Update company
-router.patch("/:id", updateCompany);
+router.patch("/:id", ...recruitersOnly, updateCompany);
 
 // DELETE: Delete company
-router.delete("/:id", deleteCompany);
+router.delete("/:id", ...recruitersOnly, deleteCompany);
 
 export default router;

@@ -13,6 +13,8 @@ import authRoutes from "./routes/authRoutes.js";
 import { rateLimit } from "express-rate-limit";
 const app = express();
 
+app.set("trust proxy", 1);
+
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 300,
@@ -42,7 +44,7 @@ app.use(
     },
   })
 );
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
 app.use("/api", apiLimiter);
 app.use(requestLogger);
 

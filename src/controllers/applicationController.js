@@ -3,15 +3,14 @@ import mongoose from "mongoose";
 import {
   getAllApplications,
   getApplicationById,
-  createApplication,
   updateApplication,
   deleteApplication,
 } from "../services/applicationService.js";
-import Candidate from "../models/Candidate.js";
+import { getCandidateById } from "../services/candidateService.js";
 import Job from "../models/Job.js";
 
 // Validate Candidate and Job references
-async function validateApplicationReferences(candidateId, jobId) {
+async function validateApplicationReferences(candidateId, jobId, user) {
   if (!mongoose.isValidObjectId(candidateId)) {
     return {
       valid: false,
@@ -29,7 +28,7 @@ async function validateApplicationReferences(candidateId, jobId) {
   }
 
   const [candidate, job] = await Promise.all([
-    Candidate.findById(candidateId),
+    getCandidateById(candidateId, user),
     Job.findById(jobId),
   ]);
 
@@ -49,13 +48,24 @@ async function validateApplicationReferences(candidateId, jobId) {
     };
   }
 
+  if (
+    user?.role === "recruiter" &&
+    String(job.createdBy) !== user.id
+  ) {
+    return {
+      valid: false,
+      status: 404,
+      message: "Job not found",
+    };
+  }
+
   return { valid: true };
 }
 
 // GET: All applications
 export async function getApplications(req, res, next) {
   try {
-    const applications = await getAllApplications();
+    const applications = await getAllApplications(req.user);
 
     return res.status(200).json({
       success: true,
@@ -79,7 +89,7 @@ export async function getApplication(req, res, next) {
       });
     }
 
-    const application = await getApplicationById(id);
+    const application = await getApplicationById(id, req.user);
 
     if (!application) {
       return res.status(404).json({
@@ -97,29 +107,13 @@ export async function getApplication(req, res, next) {
   }
 }
 
-// POST: Create application
-export async function createNewApplication(req, res, next) {
-  try {
-    const { candidateId, jobId } = req.body;
-    const result = await validateApplicationReferences(candidateId, jobId);
-
-    if (!result.valid) {
-      return res.status(result.status).json({
-        success: false,
-        message: result.message,
-      });
-    }
-
-    const application = await createApplication(req.body);
-
-    return res.status(201).json({
-      success: true,
-      message: "Application created successfully",
-      data: application,
-    });
-  } catch (error) {
-    next(error);
-  }
+// Public submissions remain disabled until candidate identity can be verified.
+export function createNewApplication(_req, res, _next) {
+  return res.status(403).json({
+    success: false,
+    message:
+      "Applications cannot be submitted through this public form. No application was created.",
+  });
 }
 
 // PUT: Update application
@@ -134,7 +128,19 @@ export async function updateExistingApplication(req, res, next) {
       });
     }
 
-    const existingApplication = await getApplicationById(id);
+    if (
+      !req.body ||
+      typeof req.body !== "object" ||
+      Array.isArray(req.body) ||
+      Object.keys(req.body).length === 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Update data is required",
+      });
+    }
+
+    const existingApplication = await getApplicationById(id, req.user);
 
     if (!existingApplication) {
       return res.status(404).json({
@@ -143,25 +149,44 @@ export async function updateExistingApplication(req, res, next) {
       });
     }
 
+    const allowedFields = new Set([
+      "candidateId",
+      "jobId",
+      "status",
+      "appliedAt",
+    ]);
+
+    if (Object.keys(req.body).some((field) => !allowedFields.has(field))) {
+      return res.status(400).json({
+        success: false,
+        message: "Update contains unsupported fields",
+      });
+    }
+
+    const updateData = { ...req.body };
     const hasCandidateId = Object.prototype.hasOwnProperty.call(
-      req.body,
+      updateData,
       "candidateId",
     );
-    const hasJobId = Object.prototype.hasOwnProperty.call(req.body, "jobId");
+    const hasJobId = Object.prototype.hasOwnProperty.call(updateData, "jobId");
 
     if (hasCandidateId || hasJobId) {
       const candidateId = hasCandidateId
-        ? req.body.candidateId
+        ? updateData.candidateId
         : existingApplication.candidateId &&
             existingApplication.candidateId._id
           ? existingApplication.candidateId._id
           : existingApplication.candidateId;
       const jobId = hasJobId
-        ? req.body.jobId
+        ? updateData.jobId
         : existingApplication.jobId && existingApplication.jobId._id
           ? existingApplication.jobId._id
           : existingApplication.jobId;
-      const result = await validateApplicationReferences(candidateId, jobId);
+      const result = await validateApplicationReferences(
+        candidateId,
+        jobId,
+        req.user
+      );
 
       if (!result.valid) {
         return res.status(result.status).json({
@@ -171,7 +196,7 @@ export async function updateExistingApplication(req, res, next) {
       }
     }
 
-    const application = await updateApplication(id, req.body);
+    const application = await updateApplication(id, updateData, req.user);
 
     if (!application) {
       return res.status(404).json({
@@ -209,7 +234,17 @@ export async function patchApplication(req, res, next) {
       });
     }
 
-    const existingApplication = await getApplicationById(id);
+    if (
+      Object.keys(req.body).length !== 1 ||
+      !Object.prototype.hasOwnProperty.call(req.body, "status")
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Only application status can be updated",
+      });
+    }
+
+    const existingApplication = await getApplicationById(id, req.user);
 
     if (!existingApplication) {
       return res.status(404).json({
@@ -218,35 +253,7 @@ export async function patchApplication(req, res, next) {
       });
     }
 
-    const hasCandidateId = Object.prototype.hasOwnProperty.call(
-      req.body,
-      "candidateId",
-    );
-    const hasJobId = Object.prototype.hasOwnProperty.call(req.body, "jobId");
-
-    if (hasCandidateId || hasJobId) {
-      const candidateId = hasCandidateId
-        ? req.body.candidateId
-        : existingApplication.candidateId &&
-            existingApplication.candidateId._id
-          ? existingApplication.candidateId._id
-          : existingApplication.candidateId;
-      const jobId = hasJobId
-        ? req.body.jobId
-        : existingApplication.jobId && existingApplication.jobId._id
-          ? existingApplication.jobId._id
-          : existingApplication.jobId;
-      const result = await validateApplicationReferences(candidateId, jobId);
-
-      if (!result.valid) {
-        return res.status(result.status).json({
-          success: false,
-          message: result.message,
-        });
-      }
-    }
-
-    const application = await updateApplication(id, req.body);
+    const application = await updateApplication(id, req.body, req.user);
 
     if (!application) {
       return res.status(404).json({
@@ -277,7 +284,7 @@ export async function removeApplication(req, res, next) {
       });
     }
 
-    const application = await deleteApplication(id);
+    const application = await deleteApplication(id, req.user);
 
     if (!application) {
       return res.status(404).json({
