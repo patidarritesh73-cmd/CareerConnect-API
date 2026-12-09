@@ -710,6 +710,19 @@ test("recruiters cannot update another recruiter's job", async () => {
   assert.deepEqual(await jobSnapshot(fixtures.jobB._id), before);
 });
 
+test("recruiters cannot delete another recruiter's job", async () => {
+  const before = await jobSnapshot(fixtures.jobB._id);
+  const response = await request(`/api/jobs/${fixtures.jobB._id}`, {
+    method: "DELETE",
+    user: users.recruiterA,
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 404);
+  assert.equal(result.message, "Job not found");
+  assert.deepEqual(await jobSnapshot(fixtures.jobB._id), before);
+});
+
 test("admins can update another recruiter's job without changing its owner", async () => {
   const response = await request(`/api/jobs/${fixtures.jobB._id}`, {
     method: "PATCH",
@@ -721,6 +734,20 @@ test("admins can update another recruiter's job without changing its owner", asy
   assert.equal(response.status, 200);
   assert.equal(result.data.title, "Admin Updated Role");
   assert.equal(String(result.data.createdBy), String(users.recruiterB._id));
+});
+
+test("admins can delete another recruiter's job", async () => {
+  const response = await request(`/api/jobs/${fixtures.jobB._id}`, {
+    method: "DELETE",
+    user: users.admin,
+  });
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(result.message, "Job deleted successfully");
+  assert.equal(String(result.data._id), String(fixtures.jobB._id));
+  assert.equal(String(result.data.createdBy), String(users.recruiterB._id));
+  assert.equal(await Job.findById(fixtures.jobB._id), null);
 });
 
 test("recruiters can access candidates they created", async () => {
