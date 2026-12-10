@@ -14,6 +14,13 @@ const allowedCandidateUpdateFields = new Set([
   "status",
 ]);
 
+const allowedCandidateProfileFields = new Set([
+  "phone",
+  "location",
+  "experience",
+  "skills",
+]);
+
 function escapeRegex(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -97,6 +104,88 @@ function validateCandidateUpdateData(updatedData) {
   }
 
   return { ...updatedData };
+}
+
+function validateCandidateProfileData(profileData) {
+  if (
+    !profileData ||
+    typeof profileData !== "object" ||
+    Array.isArray(profileData)
+  ) {
+    throw invalidInput("Profile data must be a valid object");
+  }
+
+  for (const [field, value] of Object.entries(profileData)) {
+    if (!allowedCandidateProfileFields.has(field)) {
+      throw invalidInput("Profile contains unsupported fields");
+    }
+
+    if (field === "skills") {
+      if (
+        !Array.isArray(value) ||
+        value.length > 50 ||
+        value.some(
+          (skill) =>
+            typeof skill !== "string" ||
+            !skill.trim() ||
+            skill.trim().length > 80
+        )
+      ) {
+        throw invalidInput("Skills must be an array of up to 50 valid strings");
+      }
+
+      continue;
+    }
+
+    if (field === "experience") {
+      if (
+        typeof value !== "number" ||
+        !Number.isFinite(value) ||
+        value < 0 ||
+        value > 50
+      ) {
+        throw invalidInput("Experience must be between 0 and 50 years");
+      }
+
+      continue;
+    }
+
+    if (value !== undefined && value !== null && typeof value !== "string") {
+      throw invalidInput(`${field} must be a string`);
+    }
+
+    if (field === "location" && !value?.trim()) {
+      throw invalidInput("Location is required");
+    }
+  }
+
+  if (
+    profileData.location !== undefined &&
+    profileData.location.trim().length > 120
+  ) {
+    throw invalidInput("Location must be 120 characters or fewer");
+  }
+
+  if (
+    profileData.phone !== undefined &&
+    profileData.phone !== null &&
+    profileData.phone.trim().length > 40
+  ) {
+    throw invalidInput("Phone must be 40 characters or fewer");
+  }
+
+  return {
+    ...profileData,
+    ...(profileData.location !== undefined
+      ? { location: profileData.location.trim() }
+      : {}),
+    ...(profileData.phone !== undefined && profileData.phone !== null
+      ? { phone: profileData.phone.trim() }
+      : {}),
+    ...(profileData.skills !== undefined
+      ? { skills: profileData.skills.map((skill) => skill.trim()) }
+      : {}),
+  };
 }
 
 async function getScopedCandidateFilter(criteria, user) {
@@ -193,10 +282,63 @@ export async function getCandidateById(id, user) {
 
 // POST: Create candidate
 export async function createCandidate(candidateData, user) {
+  const safeData = validateCandidateUpdateData(candidateData);
+
   return await Candidate.create({
-    ...candidateData,
+    ...safeData,
     createdBy: user.id,
   });
+}
+
+export async function getCandidateProfile(userId) {
+  return await Candidate.findOne({ userId });
+}
+
+export async function saveCandidateProfile(profileData, user) {
+  const safeData = validateCandidateProfileData(profileData);
+
+  if (!safeData.location) {
+    throw invalidInput("Location is required");
+  }
+
+  let candidate = await Candidate.findOne({ userId: user.id });
+
+  if (candidate) {
+    Object.assign(candidate, safeData, {
+      name: user.name,
+      email: user.email,
+    });
+    return await candidate.save();
+  }
+
+  try {
+    return await Candidate.create({
+      ...safeData,
+      name: user.name,
+      email: user.email,
+      userId: user.id,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      candidate = await Candidate.findOne({ userId: user.id });
+
+      if (candidate) {
+        Object.assign(candidate, safeData, {
+          name: user.name,
+          email: user.email,
+        });
+        return await candidate.save();
+      }
+
+      const conflict = new Error(
+        "A candidate profile already uses this email and cannot be auto-linked."
+      );
+      conflict.statusCode = 409;
+      throw conflict;
+    }
+
+    throw error;
+  }
 }
 
 // PUT/PATCH: Update candidate

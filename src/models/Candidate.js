@@ -20,6 +20,14 @@ const candidateSchema = new mongoose.Schema(
         "Please enter a valid email address",
       ],
     },
+
+    userId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      unique: true,
+      sparse: true,
+      select: false,
+    },
        
     phone: {
       type: String,
@@ -59,6 +67,13 @@ const candidateSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    toJSON: {
+      transform: function (doc, ret) {
+        delete ret.userId;
+        delete ret.__v;
+        return ret;
+      },
+    },
   }
 );
 

@@ -4,7 +4,8 @@ import express from "express";
 import {
   getApplications,
   getApplication,
-  createNewApplication,
+  getMyApplications,
+  submitCandidateApplication,
   updateExistingApplication,
   patchApplication,
   removeApplication,
@@ -15,8 +16,19 @@ import {
 } from "../middleware/authMiddleware.js";
 const router = express.Router();
 
-// Public submissions are rejected until candidate identity verification exists.
-router.post("/", createNewApplication);
+router.post(
+  "/",
+  authenticate,
+  authorize("candidate"),
+  submitCandidateApplication
+);
+
+router.get(
+  "/mine",
+  authenticate,
+  authorize("candidate"),
+  getMyApplications
+);
 
 // Recruiter/Admin: View applications
 router.get(

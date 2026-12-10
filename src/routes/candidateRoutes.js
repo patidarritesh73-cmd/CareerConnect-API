@@ -7,6 +7,8 @@ import {
   updateExistingCandidate,
   patchCandidate,
   removeCandidate,
+  getMyCandidateProfile,
+  saveMyCandidateProfile,
 } from "../controllers/candidateController.js";
 import {
   authenticate,
@@ -14,6 +16,19 @@ import {
 } from "../middleware/authMiddleware.js";
 
 const router = express.Router();
+
+router.get(
+  "/me",
+  authenticate,
+  authorize("candidate"),
+  getMyCandidateProfile
+);
+router.put(
+  "/me",
+  authenticate,
+  authorize("candidate"),
+  saveMyCandidateProfile
+);
 
 // Recruiter/Admin: create a candidate record
 router.post("/", authenticate, authorize("recruiter", "admin"), createNewCandidate);

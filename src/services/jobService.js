@@ -118,6 +118,11 @@ export async function getAllJobs(query = {}) {
     location,
     employmentType,
     status,
+    companyId,
+    experienceMin,
+    experienceMax,
+    salaryMin,
+    salaryMax,
     sortBy = "createdAt",
     order = "desc",
   } = query;
@@ -153,6 +158,48 @@ export async function getAllJobs(query = {}) {
 
   if (status) {
     filter.status = new RegExp(`^${escapeRegex(String(status))}$`, "i");
+  }
+
+  if (companyId) {
+    if (!mongoose.isValidObjectId(companyId)) {
+      throw invalidInput("Invalid company ID");
+    }
+
+    filter.companyId = companyId;
+  }
+
+  const numericFilters = [
+    ["experienceMin", experienceMin],
+    ["experienceMax", experienceMax],
+    ["salaryMin", salaryMin],
+    ["salaryMax", salaryMax],
+  ];
+
+  for (const [field, value] of numericFilters) {
+    if (value === undefined || value === "") {
+      continue;
+    }
+
+    const parsed = Number(value);
+    if (!Number.isFinite(parsed) || parsed < 0) {
+      throw invalidInput(`${field} must be a non-negative number`);
+    }
+  }
+
+  if (experienceMin !== undefined && experienceMin !== "") {
+    filter.experienceMax = { $gte: Number(experienceMin) };
+  }
+
+  if (experienceMax !== undefined && experienceMax !== "") {
+    filter.experienceMin = { $lte: Number(experienceMax) };
+  }
+
+  if (salaryMin !== undefined && salaryMin !== "") {
+    filter.salaryMax = { $gte: Number(salaryMin) };
+  }
+
+  if (salaryMax !== undefined && salaryMax !== "") {
+    filter.salaryMin = { $lte: Number(salaryMax) };
   }
 
   const allowedSortFields = [

@@ -5,6 +5,7 @@ import Application from "../../src/models/Application.js";
 import Candidate from "../../src/models/Candidate.js";
 import Company from "../../src/models/Company.js";
 import Job from "../../src/models/Job.js";
+import SavedJob from "../../src/models/SavedJob.js";
 import User from "../../src/models/User.js";
 import { createAuthToken } from "../../src/utils/jwt.js";
 import {
@@ -23,7 +24,13 @@ let company;
 let fixtures;
 
 async function createUsers() {
-  const [recruiterA, recruiterB, admin, candidateUser] = await User.create([
+  const [
+    recruiterA,
+    recruiterB,
+    admin,
+    candidateUser,
+    otherCandidateUser,
+  ] = await User.create([
     {
       name: "Recruiter A",
       email: "recruiter-a@example.test",
@@ -48,9 +55,15 @@ async function createUsers() {
       password: "integration-test-password",
       role: "candidate",
     },
+    {
+      name: "Other Candidate",
+      email: "other-candidate@example.test",
+      password: "integration-test-password",
+      role: "candidate",
+    },
   ]);
 
-  users = { recruiterA, recruiterB, admin, candidateUser };
+  users = { recruiterA, recruiterB, admin, candidateUser, otherCandidateUser };
 }
 
 async function seedApplicationFixtures() {
@@ -120,6 +133,8 @@ async function seedApplicationFixtures() {
       employmentType: "Full-time",
       experienceMin: 0,
       experienceMax: 5,
+      salaryMin: 50000,
+      salaryMax: 100000,
     },
     {
       title: "Recruiter B Test Role",
@@ -130,6 +145,8 @@ async function seedApplicationFixtures() {
       employmentType: "Full-time",
       experienceMin: 1,
       experienceMax: 6,
+      salaryMin: 250000,
+      salaryMax: 300000,
     },
   ]);
 
@@ -197,7 +214,12 @@ async function jobSnapshot(jobId) {
 
 before(async () => {
   memoryServer = await startMemoryMongoServer();
-  await Promise.all([User.init(), Candidate.init()]);
+  await Promise.all([
+    User.init(),
+    Candidate.init(),
+    Application.init(),
+    SavedJob.init(),
+  ]);
 
   await new Promise((resolve) => {
     httpServer = app.listen(0, "127.0.0.1", resolve);
@@ -507,7 +529,7 @@ test("orphaned job references are excluded for recruiters and safe for admins", 
   assert.equal(adminUpdate.data.jobId, null);
 });
 
-test("public submissions return the same safe response without creating records", async () => {
+test("unauthenticated submissions return the same safe response without creating records", async () => {
   const candidateCountBefore = await Candidate.countDocuments();
   const applicationCountBefore = await Application.countDocuments();
   const existingEmailSubmission = {
@@ -543,9 +565,9 @@ test("public submissions return the same safe response without creating records"
   });
   const repeatedResult = await repeatedResponse.json();
 
-  assert.equal(existingResponse.status, 403);
-  assert.equal(newResponse.status, 403);
-  assert.equal(repeatedResponse.status, 403);
+  assert.equal(existingResponse.status, 401);
+  assert.equal(newResponse.status, 401);
+  assert.equal(repeatedResponse.status, 401);
   assert.deepEqual(existingResult, newResult);
   assert.deepEqual(existingResult, repeatedResult);
   assert.equal(existingResult.success, false);
@@ -1028,4 +1050,285 @@ test("public registration rejects duplicate emails without changing the existing
     true
   );
   assert.equal(result.data, undefined);
+});
+
+test("candidate profile ownership is derived from the authenticated account", async () => {
+  const protectedResponse = await request("/api/candidates/me", {
+    method: "PUT",
+    user: users.candidateUser,
+    body: {
+      name: "Impersonated Name",
+      email: "recruiter-a@example.test",
+      userId: String(users.recruiterA._id),
+      createdBy: String(users.recruiterA._id),
+      location: "Test City",
+    },
+  });
+  assert.equal(protectedResponse.status, 400);
+
+  const saveResponse = await request("/api/candidates/me", {
+    method: "PUT",
+    user: users.candidateUser,
+    body: {
+      phone: "5550101999",
+      location: "Candidate City",
+      experience: 4,
+      skills: ["React", "Node.js"],
+    },
+  });
+  const saved = await saveResponse.json();
+  const stored = await Candidate.findOne({
+    userId: users.candidateUser._id,
+  }).select("+userId +createdBy");
+  const ownProfileResponse = await request("/api/candidates/me", {
+    user: users.candidateUser,
+  });
+  const ownProfile = await ownProfileResponse.json();
+
+  assert.equal(saveResponse.status, 200);
+  assert.equal(saved.data.name, users.candidateUser.name);
+  assert.equal(saved.data.email, users.candidateUser.email);
+  assert.equal(Object.hasOwn(saved.data, "userId"), false);
+  assert.equal(String(stored.userId), String(users.candidateUser._id));
+  assert.equal(stored.createdBy, null);
+  assert.equal(ownProfileResponse.status, 200);
+  assert.equal(String(ownProfile.data._id), String(stored._id));
+});
+
+test("candidate profile setup does not claim an unlinked legacy candidate by email", async () => {
+  const legacy = await Candidate.create({
+    name: "Legacy Candidate",
+    email: users.candidateUser.email,
+    location: "Legacy City",
+  });
+  const response = await request("/api/candidates/me", {
+    method: "PUT",
+    user: users.candidateUser,
+    body: { location: "New City" },
+  });
+  const stored = await Candidate.findById(legacy._id).select("+userId");
+
+  assert.equal(response.status, 409);
+  assert.equal(stored.userId, undefined);
+  assert.equal(stored.location, "Legacy City");
+});
+
+test("candidate application submission derives candidate identity and prevents duplicates", async () => {
+  const profileResponse = await request("/api/candidates/me", {
+    method: "PUT",
+    user: users.candidateUser,
+    body: { location: "Candidate City", experience: 2 },
+  });
+  const profile = await profileResponse.json();
+  const response = await request("/api/applications", {
+    method: "POST",
+    user: users.candidateUser,
+    body: {
+      jobId: String(fixtures.jobA._id),
+      candidateId: String(fixtures.candidateB._id),
+    },
+  });
+  assert.equal(response.status, 400);
+
+  const firstResponse = await request("/api/applications", {
+    method: "POST",
+    user: users.candidateUser,
+    body: { jobId: String(fixtures.jobA._id) },
+  });
+  const first = await firstResponse.json();
+  const duplicateResponse = await request("/api/applications", {
+    method: "POST",
+    user: users.candidateUser,
+    body: { jobId: String(fixtures.jobA._id) },
+  });
+  const stored = await Application.findById(first.data?._id)
+    .select("+applicantUserId")
+    .lean();
+
+  assert.equal(profileResponse.status, 200);
+  assert.equal(response.status, 400);
+  assert.equal(firstResponse.status, 201);
+  assert.equal(first.data.status, "Applied");
+  assert.equal(String(first.data.candidateId), String(profile.data._id));
+  assert.equal(Object.hasOwn(first.data, "applicantUserId"), false);
+  assert.equal(
+    String(stored.applicantUserId),
+    String(users.candidateUser._id)
+  );
+  assert.equal(duplicateResponse.status, 409);
+  assert.equal(
+    await Application.countDocuments({
+      candidateId: profile.data._id,
+      jobId: fixtures.jobA._id,
+    }),
+    1
+  );
+});
+
+test("only candidates with a profile can submit applications", async () => {
+  const unauthenticated = await request("/api/applications", {
+    method: "POST",
+    body: { jobId: String(fixtures.jobA._id) },
+  });
+  const recruiterResponse = await request("/api/applications", {
+    method: "POST",
+    user: users.recruiterA,
+    body: { jobId: String(fixtures.jobA._id) },
+  });
+  const adminResponse = await request("/api/applications", {
+    method: "POST",
+    user: users.admin,
+    body: { jobId: String(fixtures.jobA._id) },
+  });
+  const candidateWithoutProfile = await request("/api/applications", {
+    method: "POST",
+    user: users.candidateUser,
+    body: { jobId: String(fixtures.jobA._id) },
+  });
+
+  assert.equal(unauthenticated.status, 401);
+  assert.equal(recruiterResponse.status, 403);
+  assert.equal(adminResponse.status, 403);
+  assert.equal(candidateWithoutProfile.status, 409);
+  assert.equal(await Application.countDocuments(), 2);
+});
+
+test("candidate application history is identity-scoped and status remains recruiter-controlled", async () => {
+  const profileResponse = await request("/api/candidates/me", {
+    method: "PUT",
+    user: users.candidateUser,
+    body: { location: "Candidate City" },
+  });
+  const profile = await profileResponse.json();
+  const otherUser = await User.create({
+    name: "Other Candidate",
+    email: "history-other-candidate@example.test",
+    password: "integration-test-password",
+    role: "candidate",
+  });
+  const otherProfileResponse = await request("/api/candidates/me", {
+    method: "PUT",
+    user: otherUser,
+    body: { location: "Other City" },
+  });
+  const otherProfile = await otherProfileResponse.json();
+  const firstApplication = await request("/api/applications", {
+    method: "POST",
+    user: users.candidateUser,
+    body: { jobId: String(fixtures.jobA._id) },
+  });
+  const secondApplication = await request("/api/applications", {
+    method: "POST",
+    user: otherUser,
+    body: { jobId: String(fixtures.jobB._id) },
+  });
+  const historyResponse = await request("/api/applications/mine", {
+    user: users.candidateUser,
+  });
+  const history = await historyResponse.json();
+  const candidateUpdate = await request(
+    `/api/applications/${(await firstApplication.json()).data._id}`,
+    {
+      method: "PATCH",
+      user: users.candidateUser,
+      body: { status: "Hired" },
+    }
+  );
+
+  assert.equal(profileResponse.status, 200);
+  assert.equal(otherProfileResponse.status, 200);
+  assert.equal(firstApplication.status, 201);
+  assert.equal(secondApplication.status, 201);
+  assert.equal(historyResponse.status, 200);
+  assert.equal(history.total, 1);
+  assert.equal(history.data.length, 1);
+  assert.equal(
+    String(history.data[0].candidateId._id),
+    String(profile.data._id)
+  );
+  assert.notEqual(
+    String(history.data[0].candidateId._id),
+    String(otherProfile.data._id)
+  );
+  assert.equal(candidateUpdate.status, 403);
+});
+
+test("saved jobs are private, persistent, and duplicate-safe", async () => {
+  const firstResponse = await request("/api/saved-jobs", {
+    method: "POST",
+    user: users.candidateUser,
+    body: { jobId: String(fixtures.jobA._id) },
+  });
+  const first = await firstResponse.json();
+  const duplicateResponse = await request("/api/saved-jobs", {
+    method: "POST",
+    user: users.candidateUser,
+    body: { jobId: String(fixtures.jobA._id) },
+  });
+  const ownListResponse = await request("/api/saved-jobs", {
+    user: users.candidateUser,
+  });
+  const ownList = await ownListResponse.json();
+  const anotherCandidateList = await request("/api/saved-jobs", {
+    user: users.otherCandidateUser,
+  });
+  const anotherCandidateJobs = await anotherCandidateList.json();
+  const crossRemoveResponse = await request(
+    `/api/saved-jobs/${fixtures.jobA._id}`,
+    { method: "DELETE", user: users.otherCandidateUser }
+  );
+  const removeResponse = await request(
+    `/api/saved-jobs/${fixtures.jobA._id}`,
+    { method: "DELETE", user: users.candidateUser }
+  );
+
+  assert.equal(firstResponse.status, 201);
+  assert.equal(Object.hasOwn(first.data, "userId"), false);
+  assert.equal(duplicateResponse.status, 409);
+  assert.equal(ownListResponse.status, 200);
+  assert.equal(ownList.data.length, 1);
+  assert.equal(String(ownList.data[0].jobId), String(fixtures.jobA._id));
+  assert.equal(anotherCandidateList.status, 200);
+  assert.equal(anotherCandidateJobs.data.length, 0);
+  assert.equal(crossRemoveResponse.status, 404);
+  assert.equal(removeResponse.status, 200);
+  assert.equal(await SavedJob.countDocuments(), 0);
+});
+
+test("recruiter dashboard statistics are ownership-scoped while admins retain global totals", async () => {
+  const recruiterResponse = await request("/api/dashboard", {
+    user: users.recruiterA,
+  });
+  const recruiterStats = await recruiterResponse.json();
+  const adminResponse = await request("/api/dashboard", {
+    user: users.admin,
+  });
+  const adminStats = await adminResponse.json();
+
+  assert.equal(recruiterResponse.status, 200);
+  assert.equal(recruiterStats.data.totalJobs, 1);
+  assert.equal(recruiterStats.data.totalApplications, 1);
+  assert.equal(recruiterStats.data.applicationsByStatus.Applied, 1);
+  assert.ok(
+    recruiterStats.data.recentApplications.every(
+      (application) =>
+        String(application.jobId._id) === String(fixtures.jobA._id)
+    )
+  );
+  assert.equal(adminResponse.status, 200);
+  assert.equal(adminStats.data.totalJobs, 2);
+  assert.equal(adminStats.data.totalApplications, 2);
+});
+
+test("job filters support company, experience, salary, and sorting constraints", async () => {
+  const response = await request(
+    `/api/jobs?companyId=${company._id}&experienceMin=2&experienceMax=4&salaryMin=1&salaryMax=200000&sortBy=title&order=asc`
+  );
+  const result = await response.json();
+  const invalidFilter = await request("/api/jobs?salaryMin=not-a-number");
+
+  assert.equal(response.status, 200);
+  assert.equal(result.total, 1);
+  assert.equal(result.data[0].title, "Recruiter A Test Role");
+  assert.equal(invalidFilter.status, 400);
 });

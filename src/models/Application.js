@@ -9,6 +9,12 @@ const applicationSchema = new mongoose.Schema(
       required: [true, "Candidate reference is required"],
     },
 
+    applicantUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      select: false,
+    },
+
     jobId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Job",
@@ -28,6 +34,21 @@ const applicationSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    toJSON: {
+      transform: function (doc, ret) {
+        delete ret.applicantUserId;
+        delete ret.__v;
+        return ret;
+      },
+    },
+  }
+);
+
+applicationSchema.index(
+  { applicantUserId: 1, jobId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { applicantUserId: { $exists: true } },
   }
 );
 

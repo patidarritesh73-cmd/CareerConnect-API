@@ -11,10 +11,11 @@ CareerConnect API is the Express/Mongoose backend for the CareerConnect job port
 
 - JWT registration, login, and current-user verification.
 - Candidate, recruiter, and admin roles; public registration always creates a candidate.
-- Public job and company reads; protected job, company, candidate, and application management.
+- Public job and company reads; protected job, company, candidate, application, saved-job, and dashboard operations.
 - Candidate records are visible to their creating recruiter and recruiters with an application for one of their jobs; admins can access all records. Legacy candidates without a creator or qualifying application remain admin-only.
-- Public application submission is disabled; `POST /applications` returns `403` until candidate identity can be verified.
-- Job search, filters, sorting, and bounded pagination.
+- Candidate profiles are linked to authenticated accounts; candidates can apply to open jobs, review their own application history, and save jobs.
+- Applications use server-derived candidate identity, reject duplicate applications, and keep status changes recruiter/admin controlled.
+- Job search, company/experience/salary filters, sorting, and bounded pagination. Recruiter job and application views remain ownership-scoped; admins retain global access.
 - Mongoose validation, reference checks, centralized JSON errors, Helmet, CORS, and request rate limits.
 
 ## Technology and layout
@@ -107,12 +108,16 @@ All routes are prefixed with `/api`.
 | `POST /companies`, `PATCH /companies/:id`, `DELETE /companies/:id` | Recruiter/admin | Manage companies |
 | `GET /candidates`, `GET /candidates/:id` | Recruiter/admin | Read candidate records |
 | `POST /candidates`, `PUT`, `PATCH`, `DELETE /candidates/:id` | Recruiter/admin | Manage candidate records |
-| `POST /applications` | Disabled | Returns `403`; public submission is unavailable until candidate identity can be verified |
-| `GET /applications`, `GET /applications/:id` | Recruiter/admin | Read applications |
+| `GET /candidates/me`, `PUT /candidates/me` | Candidate | Read or update the authenticated candidate's own profile |
+| `POST /applications` | Candidate | Apply to an open job using the candidate identity linked to the account |
+| `GET /applications/mine` | Candidate | Read own application history and status counts |
+| `GET /applications`, `GET /applications/:id` | Recruiter/admin | Read applications; recruiters are scoped to their jobs |
 | `PUT`, `PATCH`, `DELETE /applications/:id` | Recruiter/admin | Manage an application; PATCH accepts status only |
+| `GET`, `POST /saved-jobs`, `DELETE /saved-jobs/:jobId` | Candidate | List, save, or remove own saved jobs |
+| `GET /dashboard` | Recruiter/admin | Read recruiter-scoped or admin-global dashboard statistics |
 | `GET /status` | Public | Check API health |
 
-Authenticated requests use `Authorization: Bearer <token>`. Application management routes require recruiter or admin authorization.
+Authenticated requests use `Authorization: Bearer <token>`. Job reads accept `page`, `limit`, `search`, `location`, `employmentType`, `status`, `companyId`, `experienceMin`, `experienceMax`, `salaryMin`, `salaryMax`, `sortBy`, and `order`. Recruiter application reads accept `page`, `limit`, `status`, `jobId`, and `search`. Application management routes require recruiter or admin authorization; candidates cannot update application statuses.
 
 ## Authentication flow
 

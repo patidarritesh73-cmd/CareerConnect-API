@@ -55,33 +55,71 @@ function replaceMethod(target, name, implementation) {
 }
 
 function makeQuery(result) {
-  const promise = Promise.resolve(result);
+  let skip = 0;
+  let limit = Infinity;
 
   return {
     populate() {
       return this;
     },
     sort() {
-      return promise;
+      return this;
+    },
+    skip(value) {
+      skip = value;
+      return this;
+    },
+    limit(value) {
+      limit = value;
+      return this;
     },
     then(resolve, reject) {
-      return promise.then(resolve, reject);
+      const value = Array.isArray(result)
+        ? result.slice(skip, skip + limit)
+        : result;
+      return Promise.resolve(value).then(resolve, reject);
     },
   };
 }
 
 function matches(application, filter) {
+  if (filter.$and && !filter.$and.every((clause) => matches(application, clause))) {
+    return false;
+  }
+
   if (filter._id && String(application._id) !== String(filter._id)) {
     return false;
   }
 
   const allowedJobIds = filter.jobId?.$in;
-  return (
-    !allowedJobIds ||
-    allowedJobIds.some(
+  if (
+    allowedJobIds &&
+    !allowedJobIds.some(
       (jobId) => String(jobId) === String(application.jobId)
     )
-  );
+  ) {
+    return false;
+  }
+
+  if (filter.jobId && !allowedJobIds &&
+      String(filter.jobId) !== String(application.jobId)) {
+    return false;
+  }
+
+  if (filter.status && filter.status !== application.status) {
+    return false;
+  }
+
+  if (
+    filter.candidateId?.$in &&
+    !filter.candidateId.$in.some(
+      (candidateId) => String(candidateId) === String(application.candidateId)
+    )
+  ) {
+    return false;
+  }
+
+  return true;
 
 }
 
@@ -291,6 +329,9 @@ before(async () => {
         .map(populateApplication)
         .sort((left, right) => left._id.localeCompare(right._id))
     )
+  );
+  replaceMethod(Application, "countDocuments", async (filter = {}) =>
+    applications.filter((application) => matches(application, filter)).length
   );
   replaceMethod(Application, "distinct", async (field, filter) =>
     [...new Set(
@@ -617,7 +658,7 @@ test("application updates reject operator fields that could bypass ownership che
   );
 });
 
-test("public application submissions do not disclose or create candidate records", async () => {
+test("unauthenticated application submissions do not disclose or create candidate records", async () => {
   const existingEmailSubmission = {
     candidate: {
       name: "Existing Candidate",
@@ -651,9 +692,9 @@ test("public application submissions do not disclose or create candidate records
   const newResult = await newResponse.json();
   const repeatedResult = await repeatedResponse.json();
 
-  assert.equal(existingResponse.status, 403);
-  assert.equal(newResponse.status, 403);
-  assert.equal(repeatedResponse.status, 403);
+  assert.equal(existingResponse.status, 401);
+  assert.equal(newResponse.status, 401);
+  assert.equal(repeatedResponse.status, 401);
   assert.deepEqual(existingResult, newResult);
   assert.deepEqual(existingResult, repeatedResult);
   assert.equal(existingResult.success, false);

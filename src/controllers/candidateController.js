@@ -7,7 +7,31 @@ import {
   createCandidate,
   updateCandidate,
   deleteCandidate,
+  getCandidateProfile,
+  saveCandidateProfile,
 } from "../services/candidateService.js";
+
+export async function getMyCandidateProfile(req, res, next) {
+  try {
+    const profile = await getCandidateProfile(req.user.id);
+    return res.status(200).json({ success: true, data: profile });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function saveMyCandidateProfile(req, res, next) {
+  try {
+    const profile = await saveCandidateProfile(req.body, req.user);
+    return res.status(200).json({
+      success: true,
+      message: "Candidate profile saved successfully",
+      data: profile,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
 
 // GET: All candidates
 export async function getCandidates(req, res, next) {

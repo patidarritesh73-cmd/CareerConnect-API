@@ -56,7 +56,7 @@ test("protected write routes reject unauthenticated callers", async () => {
   }
 });
 
-test("public application submission is disabled until candidate identity can be verified", async () => {
+test("application submissions require an authenticated candidate", async () => {
   const response = await fetch(`${baseUrl}/api/applications`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -67,8 +67,8 @@ test("public application submission is disabled until candidate identity can be 
   });
   const result = await response.json();
 
-  assert.equal(response.status, 403);
-  assert.match(result.message, /No application was created/);
+  assert.equal(response.status, 401);
+  assert.match(result.message, /Authentication required/);
   assert.equal(result.data, undefined);
 });
 

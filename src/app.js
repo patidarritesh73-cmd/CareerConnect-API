@@ -10,6 +10,8 @@ import candidateRoutes from "./routes/candidateRoutes.js";
 import companyRoutes from "./routes/companyRoutes.js";
 import applicationRoutes from "./routes/applicationRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import savedJobRoutes from "./routes/savedJobRoutes.js";
+import dashboardRoutes from "./routes/dashboardRoutes.js";
 import { rateLimit } from "express-rate-limit";
 const app = express();
 
@@ -54,6 +56,8 @@ app.use("/api/candidates", candidateRoutes);
 app.use("/api/companies", companyRoutes);
 app.use("/api/applications", applicationRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/saved-jobs", savedJobRoutes);
+app.use("/api/dashboard", dashboardRoutes);
 // Test route
 app.get("/api/status", (req, res) => {
   res.status(200).json({

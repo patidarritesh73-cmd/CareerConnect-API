@@ -5,8 +5,13 @@ import {
   getApplicationById,
   updateApplication,
   deleteApplication,
+  submitCandidateApplication as createCandidateApplication,
+  getCandidateApplications,
 } from "../services/applicationService.js";
-import { getCandidateById } from "../services/candidateService.js";
+import {
+  getCandidateById,
+  getCandidateProfile,
+} from "../services/candidateService.js";
 import Job from "../models/Job.js";
 
 // Validate Candidate and Job references
@@ -65,12 +70,18 @@ async function validateApplicationReferences(candidateId, jobId, user) {
 // GET: All applications
 export async function getApplications(req, res, next) {
   try {
-    const applications = await getAllApplications(req.user);
+    const result = await getAllApplications(req.user, req.query);
 
     return res.status(200).json({
       success: true,
-      count: applications.length,
-      data: applications,
+      count: result.applications.length,
+      total: result.total,
+      pagination: {
+        page: result.page,
+        limit: result.limit,
+        totalPages: result.totalPages,
+      },
+      data: result.applications,
     });
   } catch (error) {
     next(error);
@@ -107,13 +118,86 @@ export async function getApplication(req, res, next) {
   }
 }
 
-// Public submissions remain disabled until candidate identity can be verified.
-export function createNewApplication(_req, res, _next) {
-  return res.status(403).json({
-    success: false,
-    message:
-      "Applications cannot be submitted through this public form. No application was created.",
-  });
+export async function getMyApplications(req, res, next) {
+  try {
+    const result = await getCandidateApplications(req.user.id, req.query);
+    return res.status(200).json({
+      success: true,
+      count: result.applications.length,
+      total: result.total,
+      pagination: {
+        page: result.page,
+        limit: result.limit,
+        totalPages: result.totalPages,
+      },
+      statusCounts: result.statusCounts,
+      data: result.applications,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function submitCandidateApplication(req, res, next) {
+  try {
+    if (
+      !req.body ||
+      typeof req.body !== "object" ||
+      Array.isArray(req.body) ||
+      Object.keys(req.body).length !== 1 ||
+      !Object.prototype.hasOwnProperty.call(req.body, "jobId")
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Only jobId is accepted",
+      });
+    }
+
+    const { jobId } = req.body;
+    if (!mongoose.isValidObjectId(jobId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid job ID",
+      });
+    }
+
+    const candidate = await getCandidateProfile(req.user.id);
+    if (!candidate) {
+      return res.status(409).json({
+        success: false,
+        message: "Complete your candidate profile before applying.",
+      });
+    }
+
+    const job = await Job.findById(jobId).select("_id status");
+    if (!job) {
+      return res.status(404).json({
+        success: false,
+        message: "Job not found",
+      });
+    }
+
+    if (job.status !== "Open") {
+      return res.status(409).json({
+        success: false,
+        message: "This job is no longer accepting applications.",
+      });
+    }
+
+    const application = await createCandidateApplication({
+      candidateId: candidate._id,
+      jobId: job._id,
+      applicantUserId: req.user.id,
+    });
+
+    return res.status(201).json({
+      success: true,
+      message: "Application submitted successfully",
+      data: application,
+    });
+  } catch (error) {
+    next(error);
+  }
 }
 
 // PUT: Update application
